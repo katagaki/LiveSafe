@@ -32,8 +32,11 @@ struct RemoteTileSource: TileSource {
         var request = URLRequest(url: url)
         if DebugOptions.simulatesOffline { request.cachePolicy = .returnCacheDataDontLoad }
         let (data, response) = try await Self.session.data(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: return data
         // The portal answers 404 wherever a layer has no data.
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return data
+        case 404: return nil
+        default: throw URLError(.badServerResponse)
+        }
     }
 }
