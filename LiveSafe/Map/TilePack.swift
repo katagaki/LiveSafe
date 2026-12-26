@@ -11,13 +11,6 @@ struct TileSet: Codable, Hashable, Sendable {
     let minimumZ: Int
     let maximumZ: Int
 
-    func url(z: Int, x: Int, y: Int) -> URL? {
-        URL(string: template
-            .replacingOccurrences(of: "{z}", with: String(z))
-            .replacingOccurrences(of: "{x}", with: String(x))
-            .replacingOccurrences(of: "{y}", with: String(y)))
-    }
-
     /// The same tile set, no deeper than a zoom level.
     func capped(at z: Int) -> TileSet {
         TileSet(id: id, template: template, minimumZ: min(minimumZ, z), maximumZ: min(maximumZ, z))
@@ -146,16 +139,12 @@ struct PackedTileSource: TileSource {
         } catch {
             // Deeper than the packs go, or just outside one: enlarge the nearest saved ancestor.
             for levels in 1...Self.maximumEnlargement where levels <= z {
-                let ancestorX = x >> levels
-                let ancestorY = y >> levels
-                guard let saved = store.source(tileSetID: tileSetID, z: z - levels, x: ancestorX, y: ancestorY)
+                let ancestor = TileImage.ancestor(z: z, x: x, y: y, levels: levels)
+                guard let saved = store.source(tileSetID: tileSetID, z: ancestor.z, x: ancestor.x, y: ancestor.y)
                 else { continue }
-                guard let data = try await saved.tile(z: z - levels, x: ancestorX, y: ancestorY) else { return nil }
-                let side = CGFloat(TileImage.size) / CGFloat(1 << levels)
-                let crop = CGRect(x: CGFloat(x - (ancestorX << levels)) * side,
-                                  y: CGFloat(y - (ancestorY << levels)) * side,
-                                  width: side, height: side)
-                return TileImage.render(data, crop: crop, darken: false)
+                guard let data = try await saved.tile(z: ancestor.z, x: ancestor.x, y: ancestor.y)
+                else { return nil }
+                return TileImage.render(data, crop: ancestor.crop, darken: false)
             }
             throw error
         }

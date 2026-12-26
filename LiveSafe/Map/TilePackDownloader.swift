@@ -40,6 +40,7 @@ enum TilePackDownloader {
 
             var running = 0
             for tileSet in tileSets {
+                let remote = RemoteTileSource(template: tileSet.template)
                 for z in tileSet.minimumZ...tileSet.maximumZ {
                     for x in area.columns(z: z) {
                         let folder = directory.appending(path: "\(tileSet.id)/\(z)/\(x)", directoryHint: .isDirectory)
@@ -48,7 +49,7 @@ enum TilePackDownloader {
                                 finish(size)
                                 running -= 1
                             }
-                            guard let url = tileSet.url(z: z, x: x, y: y) else { throw URLError(.badURL) }
+                            guard let url = remote.url(z: z, x: x, y: y) else { throw URLError(.badURL) }
                             group.addTask {
                                 let start = ContinuousClock.now
                                 let data = try await fetch(url)

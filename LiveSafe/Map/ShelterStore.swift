@@ -44,8 +44,9 @@ actor ShelterStore {
 
     /// Shelters in the tile holding a point and the eight tiles around it.
     func shelters(of kind: Shelter.Kind, around coordinate: CLLocationCoordinate2D) async -> [Shelter] {
-        let x = Self.tileX(coordinate.longitude)
-        let y = Self.tileY(coordinate.latitude)
+        let point = TileArea(center: coordinate, sideKilometres: 0)
+        let x = point.columns(z: Self.zoom).lowerBound
+        let y = point.rows(z: Self.zoom).lowerBound
         var found: Set<Shelter> = []
         for tileX in (x - 1)...(x + 1) {
             for tileY in (y - 1)...(y + 1) {
@@ -53,16 +54,6 @@ actor ShelterStore {
             }
         }
         return Array(found)
-    }
-
-    static func tileX(_ longitude: CLLocationDegrees) -> Int {
-        Int(floor((longitude + 180) / 360 * pow(2, Double(zoom))))
-    }
-
-    static func tileY(_ latitude: CLLocationDegrees) -> Int {
-        let radians = latitude * .pi / 180
-        let fraction = (1 - log(tan(radians) + 1 / cos(radians)) / .pi) / 2
-        return Int(floor(fraction * pow(2, Double(zoom))))
     }
 
     private static func bounds(x: Int, y: Int) -> (latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) {

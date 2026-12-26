@@ -50,19 +50,12 @@ struct BasemapTiles {
 
     init(region: MKCoordinateRegion) {
         let zoom = BasemapPack.zoomRange.upperBound
-        let count = pow(2, Double(zoom))
-        let limit = Int(count) - 1
-        func column(_ longitude: Double) -> Int {
-            min(max(Int(floor((longitude + 180) / 360 * count)), 0), limit)
-        }
-        func row(_ latitude: Double) -> Int {
-            let radians = min(max(latitude, -85), 85) * .pi / 180
-            return min(max(Int(floor((1 - log(tan(radians) + 1 / cos(radians)) / .pi) / 2 * count)), 0), limit)
-        }
-        columns = column(region.center.longitude - region.span.longitudeDelta / 2)
-            ... column(region.center.longitude + region.span.longitudeDelta / 2)
-        rows = row(region.center.latitude + region.span.latitudeDelta / 2)
-            ... row(region.center.latitude - region.span.latitudeDelta / 2)
+        let area = TileArea(south: region.center.latitude - region.span.latitudeDelta / 2,
+                            west: region.center.longitude - region.span.longitudeDelta / 2,
+                            north: region.center.latitude + region.span.latitudeDelta / 2,
+                            east: region.center.longitude + region.span.longitudeDelta / 2)
+        columns = area.columns(z: zoom)
+        rows = area.rows(z: zoom)
     }
 
     private func ranges(at z: Int) -> (columns: ClosedRange<Int>, rows: ClosedRange<Int>) {

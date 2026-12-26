@@ -19,17 +19,8 @@ final class BasemapTileOverlay: MKTileOverlay {
     }
 
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
-        let overzoom = max(0, path.z - BasemapPack.zoomRange.upperBound)
-        let z = path.z - overzoom
-        let x = path.x >> overzoom
-        let y = path.y >> overzoom
-        var crop: CGRect?
-        if overzoom > 0 {
-            let side = CGFloat(TileImage.size) / CGFloat(1 << overzoom)
-            crop = CGRect(x: CGFloat(path.x - (x << overzoom)) * side,
-                          y: CGFloat(path.y - (y << overzoom)) * side,
-                          width: side, height: side)
-        }
+        let (z, x, y, crop) = TileImage.ancestor(
+            z: path.z, x: path.x, y: path.y, levels: max(0, path.z - BasemapPack.zoomRange.upperBound))
         let source = source
         let isDarkened = isDarkened
         Task.detached(priority: .userInitiated) {

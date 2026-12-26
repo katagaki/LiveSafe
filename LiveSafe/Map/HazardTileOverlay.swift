@@ -22,17 +22,8 @@ final class HazardTileOverlay: MKTileOverlay {
     }
 
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
-        let overzoom = max(0, path.z - sourceMaximumZ)
-        let z = path.z - overzoom
-        let x = path.x >> overzoom
-        let y = path.y >> overzoom
-        var crop: CGRect?
-        if overzoom > 0 {
-            let side = CGFloat(TileImage.size) / CGFloat(1 << overzoom)
-            crop = CGRect(x: CGFloat(path.x - (x << overzoom)) * side,
-                          y: CGFloat(path.y - (y << overzoom)) * side,
-                          width: side, height: side)
-        }
+        let (z, x, y, crop) = TileImage.ancestor(
+            z: path.z, x: path.x, y: path.y, levels: max(0, path.z - sourceMaximumZ))
         let source = source
         let isDarkened = isDarkened
         Task.detached(priority: .userInitiated) {
@@ -63,6 +54,18 @@ enum TileImage {
         let context = makeContext()
         return context?.makeImage().flatMap(png) ?? Data()
     }()
+
+    /// The tile `levels` above another, and the part of it the other covers, or `nil` for all of it.
+    static func ancestor(z: Int, x: Int, y: Int, levels: Int) -> (z: Int, x: Int, y: Int, crop: CGRect?) {
+        guard levels > 0 else { return (z, x, y, nil) }
+        let ancestorX = x >> levels
+        let ancestorY = y >> levels
+        let side = CGFloat(size) / CGFloat(1 << levels)
+        let crop = CGRect(x: CGFloat(x - (ancestorX << levels)) * side,
+                          y: CGFloat(y - (ancestorY << levels)) * side,
+                          width: side, height: side)
+        return (z - levels, ancestorX, ancestorY, crop)
+    }
 
     /// Redraws a tile, optionally enlarging a sub-rectangle (top-left origin, in pixels)
     /// to fill it and dimming its colours for dark mode. Transparency is preserved.
