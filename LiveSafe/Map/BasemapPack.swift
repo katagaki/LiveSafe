@@ -104,7 +104,6 @@ struct BasemapPackSource: TileSource {
 }
 
 /// Keeps saved basemap areas in Application Support, one folder of `z/x/y.png` files and a manifest per area.
-/// Deliberately small and self-contained, so a shared tile-pack store can replace it.
 @MainActor
 @Observable
 final class BasemapPackStore {

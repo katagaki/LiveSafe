@@ -58,7 +58,6 @@ struct AreaPackSection: View {
     }
 }
 
-/// Progress of the download in progress, with a button that cancels it.
 private struct DownloadRow: View {
     let download: TilePackLibrary.Download
 
@@ -80,7 +79,6 @@ private struct DownloadRow: View {
     }
 }
 
-/// Chooses an area, shows what saving it takes, and starts the download.
 private struct SaveAreaView: View {
     private enum Choice {
         case map, location
@@ -178,7 +176,6 @@ private struct SaveAreaView: View {
     }
 }
 
-/// One saved area: what it holds, and buttons that update or delete it.
 private struct AreaPackView: View {
     let id: UUID
     @Bindable var model: MapModel

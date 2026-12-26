@@ -29,7 +29,7 @@ struct HazardLayer: Identifiable {
 
     /// Saved packs where they cover a tile, the portal elsewhere.
     var source: any TileSource {
-        TilePackStore.shared.source(for: id, remote: RemoteTileSource(template: tileSet.template))
+        PackedTileSource(tileSetID: id, store: .shared, remote: RemoteTileSource(template: tileSet.template))
     }
 
     /// The name without its bracketed qualifier.

@@ -28,11 +28,6 @@ actor OfflineSearch {
         sources.contains { $0.downloadedAt() != nil }
     }
 
-    /// Reads the saved places ahead of the first search.
-    func prepare() async {
-        _ = await index()
-    }
-
     /// Places whose name or address contains the query, best matches first.
     func search(_ query: String, limit: Int = 50) async -> [Shelter] {
         let index = await index()

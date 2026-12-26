@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where a layer's tiles come from. Remote today; an offline pack can conform later.
+/// Where a layer's tiles come from.
 protocol TileSource: Sendable {
     /// PNG data for the tile, or `nil` when the source has no tile there.
     func tile(z: Int, x: Int, y: Int) async throws -> Data?

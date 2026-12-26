@@ -191,11 +191,6 @@ final class TilePackStore: Sendable {
         packs.withLock { $0 }
     }
 
-    /// A tile set's source that prefers saved packs over `remote`.
-    func source(for tileSetID: String, remote: any TileSource) -> PackedTileSource {
-        PackedTileSource(tileSetID: tileSetID, store: self, remote: remote)
-    }
-
     /// The saved files to read a tile from, when a pack covers it.
     func source(tileSetID: String, z: Int, x: Int, y: Int) -> FileTileSource? {
         let pack = packs.withLock { packs in
