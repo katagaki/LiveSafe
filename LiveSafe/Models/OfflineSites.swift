@@ -17,7 +17,6 @@ actor OfflineSites {
 
     private var cached: [Shelter]?
 
-    /// Size of the saved copy, if there is one.
     static var savedByteCount: Int64? { GSIFile.size(of: file) }
 
     private static var file: URL {
@@ -54,7 +53,6 @@ actor OfflineSites {
         return sites
     }
 
-    /// Saved sites inside a latitude and longitude box.
     func sites(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Shelter] {
         sites().filter { latitudes.contains($0.latitude) && longitudes.contains($0.longitude) }
     }
@@ -116,7 +114,6 @@ actor OfflineShelters {
 
     private var cached: [Shelter]?
 
-    /// Size of the saved copy, if there is one.
     static var savedByteCount: Int64? { GSIFile.size(of: file) }
 
     private static var file: URL {
@@ -150,14 +147,18 @@ actor OfflineShelters {
         return info
     }
 
-    /// Saved shelters of a kind inside a latitude and longitude box.
+    /// Every saved shelter of both kinds. Empty when nothing has been downloaded.
+    func shelters() -> [Shelter] {
+        if let cached { return cached }
+        let shelters = (try? Data(contentsOf: Self.file)).map(Self.parse) ?? []
+        cached = shelters
+        return shelters
+    }
+
     func shelters(
         of kind: Shelter.Kind, latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>
     ) -> [Shelter] {
-        if cached == nil {
-            cached = (try? Data(contentsOf: Self.file)).map(Self.parse) ?? []
-        }
-        return cached!.filter {
+        shelters().filter {
             $0.kind == kind && latitudes.contains($0.latitude) && longitudes.contains($0.longitude)
         }
     }

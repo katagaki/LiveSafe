@@ -11,7 +11,9 @@ actor OfflineSearch {
 
     /// Searches every saved collection. Another collection of `Shelter` values only needs a line here.
     static let shared = OfflineSearch(sources: [
-        Source(downloadedAt: { OfflineSites.shared.info?.downloadedAt }, places: { await OfflineSites.shared.sites() })
+        Source(downloadedAt: { OfflineSites.shared.info?.downloadedAt }, places: { await OfflineSites.shared.sites() }),
+        Source(downloadedAt: { OfflineShelters.shared.info?.downloadedAt },
+               places: { await OfflineShelters.shared.shelters() })
     ])
 
     private let sources: [Source]
@@ -26,11 +28,6 @@ actor OfflineSearch {
         sources.contains { $0.downloadedAt() != nil }
     }
 
-    /// Reads the saved places ahead of the first search.
-    func prepare() async {
-        _ = await index()
-    }
-
     /// Places whose name or address contains the query, best matches first.
     func search(_ query: String, limit: Int = 50) async -> [Shelter] {
         let index = await index()
@@ -43,9 +40,15 @@ actor OfflineSearch {
         let versions = sources.map { $0.downloadedAt() }
         if let building, building.versions == versions { return await building.index.value }
         let task = Task.detached(priority: .userInitiated) { [sources] in
+            // A school is often both an evacuation site and a shelter, and is listed once.
+            var seen: Set<[String]> = []
             var places: [Shelter] = []
             for source in sources {
-                places += await source.places()
+                places += await source.places().filter {
+                    // Different sites can share a name and address, so the position counts too, to about 100 metres.
+                    let position = "\(Int(($0.latitude * 1000).rounded())),\(Int(($0.longitude * 1000).rounded()))"
+                    return seen.insert([$0.name, $0.address, position]).inserted
+                }
             }
             return Index(places)
         }

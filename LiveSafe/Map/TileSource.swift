@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where a layer's tiles come from. Remote today; an offline pack can conform later.
+/// Where a layer's tiles come from.
 protocol TileSource: Sendable {
     /// PNG data for the tile, or `nil` when the source has no tile there.
     func tile(z: Int, x: Int, y: Int) async throws -> Data?
@@ -23,17 +23,23 @@ struct RemoteTileSource: TileSource {
         if DebugOptions.simulatesOffline { throw URLError(.notConnectedToInternet) }
     }
 
-    func tile(z: Int, x: Int, y: Int) async throws -> Data? {
-        let string = template
+    func url(z: Int, x: Int, y: Int) -> URL? {
+        URL(string: template
             .replacingOccurrences(of: "{z}", with: String(z))
             .replacingOccurrences(of: "{x}", with: String(x))
-            .replacingOccurrences(of: "{y}", with: String(y))
-        guard let url = URL(string: string) else { return nil }
+            .replacingOccurrences(of: "{y}", with: String(y)))
+    }
+
+    func tile(z: Int, x: Int, y: Int) async throws -> Data? {
+        guard let url = url(z: z, x: x, y: y) else { return nil }
         var request = URLRequest(url: url)
         if DebugOptions.simulatesOffline { request.cachePolicy = .returnCacheDataDontLoad }
         let (data, response) = try await Self.session.data(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: return data
         // The portal answers 404 wherever a layer has no data.
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return data
+        case 404: return nil
+        default: throw URLError(.badServerResponse)
+        }
     }
 }

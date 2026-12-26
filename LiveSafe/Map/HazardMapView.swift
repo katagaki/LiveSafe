@@ -286,8 +286,10 @@ struct HazardMapView: UIViewRepresentable {
                 ... (region.center.latitude + region.span.latitudeDelta)
             let longitudes = (region.center.longitude - region.span.longitudeDelta)
                 ... (region.center.longitude + region.span.longitudeDelta)
-            let xs = ShelterStore.tileX(longitudes.lowerBound)...ShelterStore.tileX(longitudes.upperBound)
-            let ys = ShelterStore.tileY(latitudes.upperBound)...ShelterStore.tileY(latitudes.lowerBound)
+            let area = TileArea(south: latitudes.lowerBound, west: longitudes.lowerBound,
+                                north: latitudes.upperBound, east: longitudes.upperBound)
+            let xs = area.columns(z: ShelterStore.zoom)
+            let ys = area.rows(z: ShelterStore.zoom)
             let kinds = shelterKinds
             shelterTask = Task { [store] in
                 var found: Set<Shelter> = []

@@ -30,7 +30,6 @@ final class TilePackLibrary {
     /// Downloads a new pack, named after the place at the middle of the area.
     func save(_ area: TileArea, tileSets: [TileSet]) {
         guard download == nil else { return }
-        let tileSets = tileSets.map { $0.capped(at: TilePack.deepestZ) }
         start(TilePack(id: UUID(), name: String(localized: "Saved Area"), area: area, tileSets: tileSets),
               isNew: true)
     }

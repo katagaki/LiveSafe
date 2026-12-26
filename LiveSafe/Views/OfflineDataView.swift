@@ -82,7 +82,6 @@ struct DataHeader<Status: View>: View {
     }
 }
 
-/// A download's bar, with how far along it is beneath.
 struct DownloadProgress: View {
     let fraction: Double
     let label: Text
@@ -97,7 +96,6 @@ struct DownloadProgress: View {
     }
 }
 
-/// How many areas are saved, or that the last download failed.
 struct SavedAreasStatus: View {
     let count: Int
     let hasFailed: Bool
@@ -116,7 +114,6 @@ struct SavedAreasStatus: View {
     }
 }
 
-/// The saved lists' header, with the download's progress.
 private struct SavedListsHeader: View {
     let lists: SavedLists
 
@@ -161,7 +158,6 @@ private struct SavedListsHeader: View {
     }
 }
 
-/// What the saved lists hold, and what the data is.
 private struct SavedListsDetailView: View {
     let lists: SavedLists
 

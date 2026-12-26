@@ -14,8 +14,8 @@ actor ShelterStore {
     private var cache: [Key: [Shelter]] = [:]
 
     /// Every shelter of a kind in one tile. An emergency evacuation site appears once,
-    /// however many disaster types it is designated for. Without a connection,
-    /// shelters come from the saved copy if there is one.
+    /// however many disaster types it is designated for. When any of the tile's sets cannot be
+    /// reached, shelters come from the saved copy if it has any there, and nothing is cached.
     func shelters(of kind: Shelter.Kind, x: Int, y: Int) async -> [Shelter] {
         let key = Key(kind: kind, x: x, y: y)
         if let cached = cache[key] { return cached }
@@ -25,17 +25,18 @@ actor ShelterStore {
             }
             return await group.reduce(into: [[Shelter]]()) { if let shelters = $1 { $0.append(shelters) } }
         }
-        guard !loaded.isEmpty else {
+        let shelters = Array(Set(loaded.joined()))
+        guard loaded.count == kind.tileSets.count else {
             let bounds = Self.bounds(x: x, y: y)
-            switch kind {
+            let saved = switch kind {
             case .evacuationSite:
-                return await OfflineSites.shared.sites(latitudes: bounds.latitudes, longitudes: bounds.longitudes)
+                await OfflineSites.shared.sites(latitudes: bounds.latitudes, longitudes: bounds.longitudes)
             case .shelter, .welfareShelter:
-                return await OfflineShelters.shared.shelters(
+                await OfflineShelters.shared.shelters(
                     of: kind, latitudes: bounds.latitudes, longitudes: bounds.longitudes)
             }
+            return saved.isEmpty ? shelters : saved
         }
-        let shelters = Array(Set(loaded.joined()))
         if cache.count > 64 { cache.removeAll() }
         cache[key] = shelters
         return shelters
@@ -43,8 +44,9 @@ actor ShelterStore {
 
     /// Shelters in the tile holding a point and the eight tiles around it.
     func shelters(of kind: Shelter.Kind, around coordinate: CLLocationCoordinate2D) async -> [Shelter] {
-        let x = Self.tileX(coordinate.longitude)
-        let y = Self.tileY(coordinate.latitude)
+        let point = TileArea(center: coordinate, sideKilometres: 0)
+        let x = point.columns(z: Self.zoom).lowerBound
+        let y = point.rows(z: Self.zoom).lowerBound
         var found: Set<Shelter> = []
         for tileX in (x - 1)...(x + 1) {
             for tileY in (y - 1)...(y + 1) {
@@ -52,16 +54,6 @@ actor ShelterStore {
             }
         }
         return Array(found)
-    }
-
-    static func tileX(_ longitude: CLLocationDegrees) -> Int {
-        Int(floor((longitude + 180) / 360 * pow(2, Double(zoom))))
-    }
-
-    static func tileY(_ latitude: CLLocationDegrees) -> Int {
-        let radians = latitude * .pi / 180
-        let fraction = (1 - log(tan(radians) + 1 / cos(radians)) / .pi) / 2
-        return Int(floor(fraction * pow(2, Double(zoom))))
     }
 
     private static func bounds(x: Int, y: Int) -> (latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) {
@@ -85,9 +77,8 @@ actor ShelterStore {
         } catch {
             return nil
         }
-        guard let data, let collection = try? JSONDecoder().decode(FeatureCollection.self, from: data) else {
-            return []
-        }
+        guard let data else { return [] }
+        guard let collection = try? JSONDecoder().decode(FeatureCollection.self, from: data) else { return nil }
         return collection.features.compactMap { feature in
             guard feature.geometry.coordinates.count >= 2, let name = feature.properties.name else { return nil }
             return Shelter(
