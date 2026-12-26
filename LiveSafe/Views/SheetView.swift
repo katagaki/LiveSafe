@@ -108,6 +108,7 @@ struct SheetView: View {
         .onChange(of: isSearching) {
             if isSearching { detent = .large }
         }
+        .onChange(of: Connectivity.shared.isOffline) { search.connectivityChanged() }
     }
 
     private var layerSections: some View {
